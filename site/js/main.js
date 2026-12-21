@@ -108,7 +108,7 @@ function monitor(){
  const n=bulbs.filter(q=>1.13*state[5]>1-q.y).length;
  el('stats').textContent=n+' lights   '+visibleCount().toLocaleString('en-US')+' glyphs';
 }
-function restart(){state=timeline(0);age=T=0;theta=-.95;paused=false;zoom=1;previous=-1;keepAwake()}
+function restart(){tilt=targetTilt=0;state=timeline(0);age=T=0;theta=-.95;paused=false;zoom=1;previous=-1;keepAwake()}
 function toggle(){
  mode=!mode;document.body.classList.toggle('engineer',mode);
  resize();previous=-1;refresh=true;
@@ -118,6 +118,7 @@ function toggle(){
 el('mode').onclick=toggle;
 
 let start=0,frames=0,drag=null,refresh=true;
+let tilt=0,targetTilt=0;
 function frame(ms){
  if(!last){last=ms;start=ms}
  let dt=min(.08,(ms-last)/1000);last=ms;
@@ -129,9 +130,14 @@ function frame(ms){
    state=timeline(age);
    if(drag===null)theta+=dt*(.151*fade(age,1.5,5))
  }
+ if(tilt!==targetTilt){
+   tilt+=(targetTilt-tilt)*(1-Math.exp(-dt*(drag ? 18 : 7)));
+   if(abs(targetTilt-tilt)<.0001)tilt=targetTilt;
+   refresh=true
+ }
  if(!paused||refresh){
 
- render({W,H,S,F,T,theta,age,zoom,state,dissolve:dissolve(age)});if(!mode)animateValley(T);writeNames();refresh=false}
+ render({W,H,S,F,T,theta,age,zoom,state,tilt,dissolve:dissolve(age)});if(!mode)animateValley(T);writeNames();refresh=false}
  frames++;
  if(ms-start>=1000){fps=Math.round(frames*1000/(ms-start));readout();frames=0;start=ms}
  if(mode){if(previous<0||frames%3===0)monitor();c.style.opacity=.88*(1-fade(age,14,15))}else c.style.opacity=1;
@@ -154,9 +160,22 @@ function interact(){
  if(!mode && !paused && age>grown){age=grown;refresh=true}
 }
 window.onpointermove=show;window.onpointerdown=interact;
-c.onpointerdown=e=>{drag=e.clientX;c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(drag!==null){theta-=(e.clientX-drag)*.007;drag=e.clientX;refresh=true}};
-c.onlostpointercapture=()=>drag=null;
+c.onpointerdown=e=>{
+ if(drag!==null)return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ c.setPointerCapture(e.pointerId)
+};
+c.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ theta-=(e.clientX-drag.x)*.007;
+ drag.x=e.clientX;
+ // Ease into a four-degree limit, regardless of screen size.
+ targetTilt=Math.tan(Math.PI/45)*Math.tanh((e.clientY-drag.y)/(c.clientHeight*.15));
+ refresh=true
+};
+c.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId){drag=null;targetTilt=0}
+};
 c.ondblclick=full;
 c.onwheel=e=>{interact();zoom=max(.64,min(2.4,zoom*Math.exp(-e.deltaY*.0008)));refresh=true};
 window.onkeydown=e=>{

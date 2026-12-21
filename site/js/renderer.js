@@ -22,7 +22,7 @@ if(gl){
  layout(location=1) in vec4 mat;
  layout(location=2) in vec3 fx;
  uniform vec4 screen;
- uniform vec3 clock;
+ uniform vec4 clock;
  uniform vec4 growth,lights;
  out vec2 uv;out float alpha;
  // Fairy lights
@@ -42,7 +42,7 @@ if(gl){
  float t=clock.x,A=clock.y,u=clock.z,h=screen.z,f=screen.w;
  float x=pos.x*cos(A)-pos.z*sin(A),z=pos.x*sin(A)+pos.z*cos(A),y=pos.y;
  float depth=1./(1.-z*.24),size=f*pos.w*depth;
- vec2 p=vec2(x*depth,(y-.57)*depth+.07+z*.085)*h;
+ vec2 p=vec2(x*depth,(y-.57)*depth+.07+z*(.085+clock.w))*h;
  float kind=fx.x,phase=fx.y;
  alpha=mat.z*clamp(.50+z*1.65,.075,1.12);
  if(kind==5.){
@@ -54,7 +54,7 @@ if(gl){
  alpha=mat.z*lights.z;
  size*=lights.z*(1.+.4*sin(3.14159*lights.z));
  }else if(kind==4.){
- p=vec2(pos.x,y-.50+pos.z*.115)*h;
+ p=vec2(pos.x,y-.50+pos.z*(.115+clock.w))*h;
  alpha=mat.z*smoothstep(0.,.45,growth.x*1.5-length(pos.xz));
  }else{
  float height=clamp(1.-y,0.,1.);
@@ -94,19 +94,19 @@ if(gl){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
  const screen=gl.getUniformLocation(prog,'screen'),clock=gl.getUniformLocation(prog,'clock');
  const grow=gl.getUniformLocation(prog,'growth'),lit=gl.getUniformLocation(prog,'lights');
- render=({W,H,S,F,T,theta,dissolve,zoom,state})=>{gl.uniform4fv(grow,state.slice(0,4));gl.uniform4fv(lit,state.slice(4));gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(screen,W,H,S*zoom,F*zoom);gl.uniform3f(clock,T,theta,dissolve);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/11)}
+ render=({W,H,S,F,T,theta,dissolve,tilt,zoom,state})=>{gl.uniform4fv(grow,state.slice(0,4));gl.uniform4fv(lit,state.slice(4));gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(screen,W,H,S*zoom,F*zoom);gl.uniform4f(clock,T,theta,dissolve,tilt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/11)}
  c.onwebglcontextlost=e=>e.preventDefault();c.onwebglcontextrestored=()=>location.reload();
 }else{
  const g=c.getContext('2d');
- render=({W,H,S,F,T,theta,dissolve,zoom,state})=>{
+ render=({W,H,S,F,T,theta,dissolve,tilt,zoom,state})=>{
  g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
  let cs=cos(theta),sn=sin(theta);
  for(let q of tree){
  let [x,z]=rotate(q.x,q.z,theta),y=q.y,d=1/(1-.24*z);
- let px=x*d,py=(y-.57)*d+.07+z*.085,size=q.s*F*zoom*d,v=q.v*max(.075,.5+1.65*z);
+ let px=x*d,py=(y-.57)*d+.07+z*(.085+tilt),size=q.s*F*zoom*d,v=q.v*max(.075,.5+1.65*z);
  if(q.flow===5){px=((q.x+1+.032*sin(T*.45+q.p))%1-.5)*W/S/zoom;py=(drift(q.z,q.y,T)-.5)*H/S/zoom;v=q.v*.65}
  if(q.flow===6){px=q.x;py=y-.5;v=q.v*state[6];size*=state[6]}
- if(q.flow===4){px=q.x;py=y-.5+q.z*.115;v=q.v*fade(state[0]*1.5-Math.hypot(q.x,q.z),0,.45)}
+ if(q.flow===4){px=q.x;py=y-.5+q.z*(.115+tilt);v=q.v*fade(state[0]*1.5-Math.hypot(q.x,q.z),0,.45)}
  let b=1-y;
  if(q.flow===0){let bloom=fade(state[2]*1.34-b-Math.hypot(x,z)*.34,0,.32);px*=bloom;py+=.035*(1-bloom);v*=bloom}
  if(q.flow===7)v*=fade(min(state[1]*1.11,state[2]*1.34+.048)-b,0,.1);
