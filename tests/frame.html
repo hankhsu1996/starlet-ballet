@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<body>
+<output>Waiting for scene</output>
+<script>
+const frame = document.createElement('iframe');
+const [w,h] = location.search.slice(1).split(/x|-/).map(Number);
+frame.width = w;
+frame.height = h;
+frame.src = '/starlet-ballet/';
+frame.onload = () => {
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const output = document.querySelector('output');
+  const check = (ok, label) => {
+    if (!ok) { output.textContent = label; throw Error(label); }
+  };
+  win.onerror = message => { output.textContent = message; document.body.dataset.result='error'; };
+  const canvas = doc.querySelector('#fir');
+  check(canvas.clientWidth === w && canvas.clientHeight === h, 'viewport mismatch');
+  check(canvas.width >= w && doc.querySelector('pre').textContent.includes('branch'), 'initialization');
+  const key = key => win.dispatchEvent(new win.KeyboardEvent('keydown', {key}));
+  key('i');
+  const info = doc.querySelector('output');
+  check(!info.hidden && info.textContent.includes(location.search.includes('fallback') ? 'Canvas 2D' : 'WebGL'), 'renderer ' + info.textContent);
+  // Run two animation frames even when headless virtual time throttles iframes.
+  const tick = () => win.requestAnimationFrame(() => {
+    check(+doc.querySelector('#dedication').style.opacity > 0, 'first frame');
+    key('e');
+    check(doc.body.classList.contains('engineer'), 'code mode');
+    win.requestAnimationFrame(() => {
+      check(doc.querySelector('#stats').textContent.includes('lights'), 'monitor');
+      key('e');
+      output.textContent = 'OK';
+      document.body.dataset.result = 'passed';
+    });
+  });
+  tick();
+};
+document.body.append(frame);
+</script>

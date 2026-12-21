@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile, readdir, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawn, execFileSync} from 'node:child_process';
+import {tree} from '../site/js/tree.js';
+import {timeline} from '../site/js/timeline.js';
+
+for (const file of await readdir('site/js')) {
+  execFileSync(process.execPath, ['--check', 'site/js/' + file]);
+}
+assert.deepEqual(timeline(0), Array(8).fill(0));
+assert.deepEqual(timeline(13), Array(8).fill(1));
+assert(tree.length > 10000 && tree.every(p => p.k >= 0 && Object.values(p).every(Number.isFinite)));
+
+const browser = process.env.CHROME_BIN || (process.platform === 'win32'
+  ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : 'google-chrome');
+const harness = await readFile('tests/frame.html');
+const server = createServer(async (req, res) => {
+  const path = req.url.split('?')[0];
+  if (path === '/') return res.writeHead(200, {'Content-Type':'text/html'}).end(harness);
+  const file = path === '/starlet-ballet/' ? 'index.html' : path.split('/starlet-ballet/')[1];
+  if (file && /^(style\.css|index\.html|js\/[a-z]+\.js)$/.test(file)) {
+    const mime = {css:'text/css', html:'text/html', js:'text/javascript'};
+    try {
+      const data = await readFile('site/' + file);
+      return res.writeHead(200, {'Content-Type':mime[file.split('.').pop()]}).end(data);
+    } catch {}
+  }
+  res.writeHead(404).end();
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+try {
+  for (const size of ['1280x720', '390x844', '390x844-fallback']) {
+    const dir = await mkdtemp(join(tmpdir(), 'valley-test-'));
+    try {
+      const child = spawn(browser, ['--headless', '--no-first-run', '--no-default-browser-check',
+        '--user-data-dir=' + dir, '--enable-unsafe-swiftshader', '--disable-background-networking',
+        ...(size.endsWith('fallback') ? ['--disable-webgl'] : []),
+        '--virtual-time-budget=3000', '--dump-dom',
+        'http://127.0.0.1:' + server.address().port + '/?' + size],
+        {windowsHide:true, timeout:45000});
+      let out = '';
+      child.stdout.on('data', chunk => out += chunk);
+      child.stderr.resume();
+      await new Promise((resolve,reject) => {
+        child.on('error', reject);
+        child.on('close', code => code === 0 ? resolve() : reject(Error('Browser exit ' + code)));
+      });
+      console.log(size, out.slice(0,220));
+      assert(out.includes('data-result="passed"'));
+    } finally {
+      await rm(dir, {recursive:true,force:true,maxRetries:5});
+    }
+  }
+} finally { server.close(); }

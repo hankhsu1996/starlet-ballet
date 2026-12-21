@@ -1,0 +1,6 @@
+{
+  "name": "starlet-ballet",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tests/check.js" }
+}
