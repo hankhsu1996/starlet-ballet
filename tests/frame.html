@@ -21,6 +21,12 @@ frame.onload = () => {
   const canvas = doc.querySelector('#fir');
   check(canvas.clientWidth === w && canvas.clientHeight === h, 'viewport mismatch');
   check(canvas.width >= w && doc.querySelector('pre').textContent.includes('branch'), 'initialization');
+  for (const button of doc.querySelectorAll('button:not([hidden])')) {
+    const b = button.getBoundingClientRect();
+    const icon = button.querySelector('svg').getBoundingClientRect();
+    check(Math.abs(icon.left + icon.width/2 - b.left - b.width/2) < .5 &&
+          Math.abs(icon.top + icon.height/2 - b.top - b.height/2) < .5, 'icon alignment');
+  }
   const key = key => win.dispatchEvent(new win.KeyboardEvent('keydown', {key}));
   key('i');
   const info = doc.querySelector('output');

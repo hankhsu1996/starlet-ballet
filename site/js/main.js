@@ -1,4 +1,4 @@
-import {clamp, fade, timeline} from './timeline.js';
+import {clamp, fade, timeline, grown, advance, dissolve} from './timeline.js';
 import {tree, drift, trunk, fir, branch, ornament, garland, crown, rotate} from './tree.js';
 import {createRenderer} from './renderer.js';
 import {animateValley, landscape} from './landscape.js';
@@ -49,7 +49,7 @@ dedication.replaceChildren(...Array.from(dedication.textContent,ch=>{
 }));
 function writeNames() {
   const brightness = fade(age,10.5,12.6);
-  const light = mode ? 1-fade(age,14,15) : 1;
+  const light = mode ? 1-fade(age,14,15) : 1-fade(dissolve(age),0,1);
   const breathe = .79 + .115*cos(T*.68);
   dedication.style.opacity = brightness * light * breathe;
   const crest = ((T+5)%17)/6;
@@ -112,7 +112,7 @@ function restart(){state=timeline(0);age=T=0;theta=-.95;paused=false;zoom=1;prev
 function toggle(){
  mode=!mode;document.body.classList.toggle('engineer',mode);
  resize();previous=-1;refresh=true;
- if(mode)restart();else {age=13;state=timeline(age)}
+ if(mode)restart();else {age=grown;state=timeline(age)}
  readout()
 }
 el('mode').onclick=toggle;
@@ -121,10 +121,17 @@ let start=0,frames=0,drag=null,refresh=true;
 function frame(ms){
  if(!last){last=ms;start=ms}
  let dt=min(.08,(ms-last)/1000);last=ms;
- if(!paused){T+=dt;age+=dt;if(mode&&age>=15){age=0;theta=-.95;previous=-1}state=timeline(age);if(drag===null)theta+=dt*(.151*fade(age,1.5,5))}
+ if(!paused){
+   T+=dt;
+   // Keep the sky and snow on T while only the tree replays.
+   age=mode ? (age+dt>=15 ? 0 : age+dt) : advance(age,dt,drag!==null);
+   if(age===0){theta=-.95;previous=-1}
+   state=timeline(age);
+   if(drag===null)theta+=dt*(.151*fade(age,1.5,5))
+ }
  if(!paused||refresh){
 
- render({W,H,S,F,T,theta,age,zoom,state});if(!mode)animateValley(T);writeNames();refresh=false}
+ render({W,H,S,F,T,theta,age,zoom,state,dissolve:dissolve(age)});if(!mode)animateValley(T);writeNames();refresh=false}
  frames++;
  if(ms-start>=1000){fps=Math.round(frames*1000/(ms-start));readout();frames=0;start=ms}
  if(mode){if(previous<0||frames%3===0)monitor();c.style.opacity=.88*(1-fade(age,14,15))}else c.style.opacity=1;
@@ -142,12 +149,16 @@ if(!document.fullscreenEnabled)button.hidden=true;
 button.onclick=full;
 document.onfullscreenchange=()=>{show();keepAwake();button.title=document.fullscreenElement?'Exit full screen (F)':'Full screen (F)'};
 document.onvisibilitychange=()=>{last=performance.now();keepAwake()};
-window.onpointermove=show;window.onpointerdown=show;
+function interact(){
+ show();
+ if(!mode && !paused && age>grown){age=grown;refresh=true}
+}
+window.onpointermove=show;window.onpointerdown=interact;
 c.onpointerdown=e=>{drag=e.clientX;c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(drag!==null){theta-=(e.clientX-drag)*.007;drag=e.clientX;refresh=true}};
 c.onlostpointercapture=()=>drag=null;
 c.ondblclick=full;
-c.onwheel=e=>{zoom=max(.64,min(2.4,zoom*Math.exp(-e.deltaY*.0008)));refresh=true};
+c.onwheel=e=>{interact();zoom=max(.64,min(2.4,zoom*Math.exp(-e.deltaY*.0008)));refresh=true};
 window.onkeydown=e=>{
  if(e.repeat)return;
  switch(e.key.toLowerCase()){
@@ -155,10 +166,10 @@ window.onkeydown=e=>{
  case 'f':full();break;
  case 'r':restart();break;
  case 'e':toggle();break;
- case '0':zoom=1;refresh=true;break;
+ case '0':interact();zoom=1;refresh=true;break;
  case 'i':info.hidden=!info.hidden;readout();break;
  }};
 window.onresize=()=>{resize();previous=-1;refresh=true;readout()};
 el('again').onclick=restart;
-if(!mode){age=T=13;theta=.28;state=timeline(age)}
+if(!mode){age=T=grown;theta=.28;state=timeline(age)}
 show();requestAnimationFrame(frame);

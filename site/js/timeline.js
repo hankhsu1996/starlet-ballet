@@ -26,3 +26,17 @@ function fade(t, from, to) {
 }
 
 export {clamp, fade, timeline};
+
+export const grown = 13;
+const fadeStart = grown + 30;
+const fadeEnd = fadeStart + 3;
+const replayAt = fadeEnd + 2;
+
+export function dissolve(age) {
+  return clamp((age - fadeStart) / (fadeEnd - fadeStart));
+}
+
+export function advance(age, dt, holding) {
+  if (holding) return min(grown, age + dt);
+  return age + dt >= replayAt ? 0 : age + dt;
+}

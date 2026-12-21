@@ -72,6 +72,8 @@ if(gl){
  }else if(kind==3.)alpha*=ribbon(y,t)*smoothstep(0.,.09,1.1*lights.x-height);
  }
  
+ // Share each glyph's random phase with its halo. Snow stays visible.
+ if(kind!=5. && u>0.)alpha*=1.-smoothstep(0.,.3,u-.7*phase/6.2831853);
  float color=mat.y;
  if(fx.z>0.){size*=mat.w;alpha*=.39;}
  uv=(vec2(mat.x,color)+mix(vec2(.021),vec2(.979),corner))/vec2(${glyphs.length+1}.,16.);
@@ -92,11 +94,11 @@ if(gl){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
  const screen=gl.getUniformLocation(prog,'screen'),clock=gl.getUniformLocation(prog,'clock');
  const grow=gl.getUniformLocation(prog,'growth'),lit=gl.getUniformLocation(prog,'lights');
- render=({W,H,S,F,T,theta,age,zoom,state})=>{gl.uniform4fv(grow,state.slice(0,4));gl.uniform4fv(lit,state.slice(4));gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(screen,W,H,S*zoom,F*zoom);gl.uniform3f(clock,T,theta,age);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/11)}
+ render=({W,H,S,F,T,theta,dissolve,zoom,state})=>{gl.uniform4fv(grow,state.slice(0,4));gl.uniform4fv(lit,state.slice(4));gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(screen,W,H,S*zoom,F*zoom);gl.uniform3f(clock,T,theta,dissolve);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/11)}
  c.onwebglcontextlost=e=>e.preventDefault();c.onwebglcontextrestored=()=>location.reload();
 }else{
  const g=c.getContext('2d');
- render=({W,H,S,F,T,theta,age,zoom,state})=>{
+ render=({W,H,S,F,T,theta,dissolve,zoom,state})=>{
  g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
  let cs=cos(theta),sn=sin(theta);
  for(let q of tree){
@@ -111,6 +113,7 @@ if(gl){
  if(q.flow===1)v*=fade(state[5]*1.13-b,0,.12)*(.87+.36*sin(T*2.13+q.p));
  if(q.flow===2){let pop=fade(state[3]*1.25-b-q.p*.012,0,.24);size*=pop;v*=pop}
  if(q.flow===3)v*=fade(state[4]*1.1-b,0,.09)*(.97+.55*cos(y*35+T*2.3));
+ if(q.flow!==5 && dissolve>0)v*=1-fade(dissolve-.7*q.p/tau,0,.3);
  let col=q.col;
  if(v<=0)continue;
  px=W/2+px*S*zoom;py=H*.5+py*S*zoom;
