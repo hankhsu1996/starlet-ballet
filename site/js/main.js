@@ -144,7 +144,7 @@ document.onfullscreenchange=()=>{show();keepAwake();button.title=document.fullsc
 document.onvisibilitychange=()=>{last=performance.now();keepAwake()};
 window.onpointermove=show;window.onpointerdown=show;
 c.onpointerdown=e=>{drag=e.clientX;c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(drag!==null){theta+=(e.clientX-drag)*.007;drag=e.clientX;refresh=true}};
+c.onpointermove=e=>{if(drag!==null){theta-=(e.clientX-drag)*.007;drag=e.clientX;refresh=true}};
 c.onlostpointercapture=()=>drag=null;
 c.ondblclick=full;
 c.onwheel=e=>{zoom=max(.64,min(2.4,zoom*Math.exp(-e.deltaY*.0008)));refresh=true};
