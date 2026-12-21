@@ -33,7 +33,17 @@ frame.onload = () => {
   check(!info.hidden && info.textContent.includes(location.search.includes('fallback') ? 'Canvas 2D' : 'WebGL'), 'renderer ' + info.textContent);
   // Wait for a rendered frame in each view before reporting success.
   const tick = () => win.requestAnimationFrame(() => {
-    check(+doc.querySelector('#dedication').style.opacity > 0, 'first frame');
+    const names = doc.querySelector('#dedication');
+    const pixels = names.getContext('2d').getImageData(0,0,names.width,names.height).data;
+    check(pixels.some((value,i) => i%4===3 && value>0), 'particle dedication');
+    check(+doc.querySelector('#gleam').style.opacity > 0, 'light on snow');
+    key('r');
+    win.requestAnimationFrame(() => {
+      check(+doc.querySelector('#gleam').style.opacity === 0, 'unlit snow on replay');
+      enterCode();
+    });
+  });
+  function enterCode() {
     key('e');
     check(doc.body.classList.contains('engineer'), 'code mode');
     win.requestAnimationFrame(() => {
@@ -42,7 +52,7 @@ frame.onload = () => {
       output.textContent = 'OK';
       report('passed');
     });
-  });
+  }
   tick();
 };
 document.body.append(frame);

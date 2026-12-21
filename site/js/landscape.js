@@ -11,7 +11,7 @@ function landscape(W,H,S,T){
  let rng=5707;
  const rand=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296);
  const pick=s=>s[Math.floor(rand()*s.length)];
- const compact=W/H<1.15;
+ const compact=W/H<1.15, portrait=W/H<.8;
  const night=g.createLinearGradient(0,0,0,H);
  night.addColorStop(0,'#020611');night.addColorStop(.65,'#071324');
  night.addColorStop(.84,'#040d19');night.addColorStop(1,'#020711');
@@ -26,11 +26,11 @@ function landscape(W,H,S,T){
   v.addColorStop(0,col);v.addColorStop(1,col.slice(0,7)+'00');
   g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
  }
- mist(W/2,H*.52,S*.57,S*.59,'#04523e27');
+ mist(W/2,H*.52,S*.57,S*.59,'#143b5520');
  // Orthographic mountain relief. March each column from the far ridge
  // towards the viewer, so nearer slopes occlude earlier glyphs.
  const drift=(t,k)=>base-H*(.049+.064*k+.025*cos(t*7+2*k)+.012*sin(17*t-k)+.004*cos(24*t+k));
- const hills=compact?[[.05,.31],[.2,.39],[.37,.24],[.68,.27],[.85,.36],[.99,.29]]:
+ const hills=portrait?[[.025,.272],[.24,.194],[.59,.166],[.905,.228],[1.08,.286]]:compact?[[.05,.31],[.2,.39],[.37,.24],[.68,.27],[.85,.36],[.99,.29]]:
  [[-.04,.36],[.09,.39],[.157,.46],[.24,.365],[.294,.39],[.43,.205],[.61,.24],[.738,.395],[.81,.345],[.884,.45],[1.03,.33]];
  const lattice=Float32Array.from({length:65536},()=>rand()-.5);
  function noise(x,z){
@@ -87,7 +87,7 @@ function landscape(W,H,S,T){
    const r=half*Math.pow(u,.83)*(.59+.48*lobe);
    const steps=b?max(1,Math.round(r/dx)):0;
    for(let m=-steps-1;m<=steps+1;m++){
-     
+
      const edge=abs(m)===steps;
      const cap=m<0&&edge&&lobe>.39;
      let ch=abs(m)>steps?' ':!b?'+':!m?'|':edge?(m<0?'/':'\\'):rand()<.26?' ':pick('x.:+');
@@ -97,7 +97,7 @@ function landscape(W,H,S,T){
    }
   }
  }
- const scenes=compact?[[.081,4],[.92,4]]:W/H<1.65?[[.171,6],[.82,6]]:[[.176,7],[.774,6],[.851,5]];
+ const scenes=portrait?[]:compact?[[.081,4],[.92,4]]:W/H<1.65?[[.171,6],[.82,6]]:[[.176,7],[.774,6],[.851,5]];
  for(let k=2;k>=0;k--){
   for(let i=0;i<cols;i++){
    const x=i*dx,t=x/W,h=drift(t,k);
@@ -133,13 +133,24 @@ function landscape(W,H,S,T){
   }
  }
  for(const [t,size] of scenes)cabin(t,size);
- if(compact){
+ if(portrait){pine(W*.972,drift(.972,1),W*.134,1)}else if(compact){
   for(const [x,h] of [[.008,.285],[.123,.115],[.89,.147],[.994,.25]])
     pine(x*W,drift(x,2),h*min(W,H*.68),1)
  }else{
   for(const [x,h] of [[.008,.385],[.084,.19],[.925,.17],[.989,.418]])
    pine(x*W,drift(x,0)+H*.025,h*min(H,W*.57),2);
  }
+ const gleam=document.getElementById('gleam'),light=gleam.getContext('2d');
+ const shade=document.getElementById('shade');
+ gleam.width=W;gleam.height=Math.ceil(H*.26);
+ shade.style.top=gleam.style.top=(100*base/H)+'%';gleam.style.height=(100*gleam.height/H)+'%';
+ shade.style.width=100*S*.95/W+'%';shade.style.height=100*S*.14/H+'%';
+ light.translate(0,gleam.height/2-base);
+ light.textAlign='center';light.textBaseline='middle';light.font=unit+'px Consolas,monospace';
+ light.save();light.translate(W/2,base);light.scale(S*.41,S*.063);
+ const pool=light.createRadialGradient(0,0,0,0,0,1);
+ pool.addColorStop(0,'#ffcd712b');pool.addColorStop(.45,'#6fd6b915');pool.addColorStop(1,'#6fd6b900');
+ light.fillStyle=pool;light.fillRect(-1,-1,2,2);light.restore();
  // Broken horizontal runs of snow around the tree.
  for(let j=0;j<rows;j++){
   const y=j*dy;
@@ -152,7 +163,9 @@ function landscape(W,H,S,T){
    const band=sin(65*z+3*u+sin(7*u))+cos(115*z-5*u);
    if(rand()>(.38+.14*band)*power)continue;
    const gold=Math.exp(-u*u*11-z*z*1300);
-   mark(x,y,pick('..--_.:,'),rand()<gold*.84?'#ffcf75':'#477da2',(.45+.53*rand())*(.55+power*.4))
+   const token=pick('..--_.:,'),warm=rand()<gold*.84,alpha=(.45+.53*rand())*(.55+power*.4);
+   mark(x,y,token,'#477da2',alpha*.47);
+   if(warm){light.globalAlpha=alpha;light.fillStyle='#ffcf75';light.fillText(token,x,y)}
   }
  }
  g.font=unit+'px Consolas,monospace';g.textAlign='center';g.textBaseline='middle';
@@ -161,9 +174,9 @@ function landscape(W,H,S,T){
  for(let k=0;k<145;k++){
   const off=(rand()+rand()-1)*S*.55, depth=(rand()+rand()-1)*S*.058;
   const n=1+Math.floor(rand()*6);
-  g.fillStyle=rand()<.55?'#ffdb90':'#70c3b1';
-  g.globalAlpha=(.21+rand()*.52)*(1-abs(off)/(S*.55));
-  for(let i=0;i<n;i++)g.fillText(pick('..--_:'),W/2+off+dx*i,base+depth)
+  light.fillStyle=rand()<.55?'#ffdb90':'#70c3b1';
+  light.globalAlpha=(.21+rand()*.52)*(1-abs(off)/(S*.55));
+  for(let i=0;i<n;i++)light.fillText(pick('..--_:'),W/2+off+dx*i,base+depth)
  }
  g.globalAlpha=1;
  const sky=document.getElementById('shimmer'),p=sky.getContext('2d');
@@ -192,9 +205,9 @@ function landscape(W,H,S,T){
    lights.forEach(([u,v,n],i)=>{
      const x=u*W,y=v*H,phase=t*(1.02+.53*sin(i*4))+i*13.59;
      const twinkle=.46+.21*sin(phase)+.13*cos(phase*2.7)+.27*Math.pow(.5+.5*sin(phase*1.57),7);
-     p.globalAlpha=clamp(twinkle+.16);p.fillStyle='#e9effc';p.fillText(n>1?'*':'+',x,y);
+     p.globalAlpha=clamp(twinkle+.16);p.fillStyle='#f9f2e6';p.fillText(n>1?'*':'+',x,y);
      if(n<1)return;
-     halo(x,y,n*dx,n*dy,'#96caff26');
+     halo(x,y,n*dx,n*dy,'#e7d9bb25');
      const reach=n*(.5+.78*twinkle);
      for(let j=1;j<reach+1;j++)for(let k=0;k<8;k++){
        const a=k*tau/8;
@@ -224,4 +237,4 @@ function landscape(W,H,S,T){
  animateValley(T);
 }
 
-export {animateValley, landscape};
+export {animateValley,landscape};

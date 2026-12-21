@@ -35,6 +35,7 @@ function branch(h, t) {
   const L = (.034 + .33*h) * (.95 + j()*.14);
   const base = .018 + h*.79 + j()*.021;
   const bend = .46 + h*.54;
+  const bud=.055+.64*(1-h)+.033*sin(t*3+h*4);
   for (let i = 0; i < 22 + 64*h; i++) {
     const u = pow(R(), .72);
     const r = L * u;
@@ -48,6 +49,7 @@ function branch(h, t) {
     const glyph = pick(cap ? '*+#.' : 'x%#&W/\\+:;');
     dot(x, y-(cap?.018:0), z, col, glyph,
         .73 + R()*.42, .38 + R()*.58);
+    tree[tree.length-1].bud=bud+.16*u+.018*sin(i*21);
   }
   ornament(L, base, t, bend);
 }
@@ -95,4 +97,4 @@ for(let i=0;i<1060;i++){let r=.85*R()**.72;pt(r,1.012+r*.04*j(),R()*tau,pick([1,
 for(let i=0;i<545;i++)dot(R(),R(),R(),pick([3,7,12]),pick('....+'),.58+R()*.8,.19+R()*.72,0,5)
 crown();
 
-export {glyphs, tree, drift, trunk, fir, branch, ornament, garland, crown, rotate};
+export {tree,glyphs,drift,trunk,fir,branch,ornament,garland,crown,rotate};

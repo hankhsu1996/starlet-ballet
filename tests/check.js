@@ -11,14 +11,17 @@ for (const file of await readdir('site/js')) {
   execFileSync(process.execPath, ['--check', 'site/js/' + file]);
 }
 assert.equal(dissolve(grown + 30), 0);
-assert.equal(dissolve(grown + 31.5), .5);
+assert.equal(dissolve(grown + 30.5), 0);
+assert.ok(Math.abs(dissolve(grown + 31.9) - .5) < 1e-6);
 assert.equal(dissolve(grown + 33), 1);
 assert.equal(dissolve(grown + 34.99), 1);
 assert.equal(advance(grown + 34.99, .02, false), 0);
 assert.equal(advance(grown + 31, .02, true), grown);
 assert.equal(advance(4, .02, true), 4.02);
 assert.deepEqual(timeline(0), Array(8).fill(0));
-assert.deepEqual(timeline(13), Array(8).fill(1));
+assert.equal(timeline(7)[0], 0);
+assert.ok(timeline(8)[0] > 0 && timeline(8)[5] > 0);
+assert.deepEqual(timeline(grown), Array(8).fill(1));
 assert(tree.length > 10000 && tree.every(p => p.k >= 0 && Object.values(p).every(Number.isFinite)));
 
 const browser = process.env.CHROME_BIN || (process.platform === 'win32'
