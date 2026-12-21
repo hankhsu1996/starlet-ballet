@@ -4,6 +4,8 @@
 <output>Waiting for scene</output>
 <script>
 const frame = document.createElement('iframe');
+const report = body => fetch('/result', {method:'POST',body});
+window.onerror = message => report(message);
 const [w,h] = location.search.slice(1).split(/x|-/).map(Number);
 frame.width = w;
 frame.height = h;
@@ -15,7 +17,7 @@ frame.onload = () => {
   const check = (ok, label) => {
     if (!ok) { output.textContent = label; throw Error(label); }
   };
-  win.onerror = message => { output.textContent = message; document.body.dataset.result='error'; };
+  win.onerror = window.onerror;
   const canvas = doc.querySelector('#fir');
   check(canvas.clientWidth === w && canvas.clientHeight === h, 'viewport mismatch');
   check(canvas.width >= w && doc.querySelector('pre').textContent.includes('branch'), 'initialization');
@@ -23,7 +25,7 @@ frame.onload = () => {
   key('i');
   const info = doc.querySelector('output');
   check(!info.hidden && info.textContent.includes(location.search.includes('fallback') ? 'Canvas 2D' : 'WebGL'), 'renderer ' + info.textContent);
-  // Run two animation frames even when headless virtual time throttles iframes.
+  // Wait for a rendered frame in each view before reporting success.
   const tick = () => win.requestAnimationFrame(() => {
     check(+doc.querySelector('#dedication').style.opacity > 0, 'first frame');
     key('e');
@@ -32,7 +34,7 @@ frame.onload = () => {
       check(doc.querySelector('#stats').textContent.includes('lights'), 'monitor');
       key('e');
       output.textContent = 'OK';
-      document.body.dataset.result = 'passed';
+      report('passed');
     });
   });
   tick();

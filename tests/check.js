@@ -17,7 +17,15 @@ assert(tree.length > 10000 && tree.every(p => p.k >= 0 && Object.values(p).every
 const browser = process.env.CHROME_BIN || (process.platform === 'win32'
   ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : 'google-chrome');
 const harness = await readFile('tests/frame.html');
+let report;
 const server = createServer(async (req, res) => {
+  if (req.url === '/result' && req.method === 'POST') {
+    let message = '';
+    for await (const chunk of req) message += chunk;
+    res.writeHead(204).end();
+    report(message);
+    return;
+  }
   const path = req.url.split('?')[0];
   if (path === '/') return res.writeHead(200, {'Content-Type':'text/html'}).end(harness);
   const file = path === '/starlet-ballet/' ? 'index.html' : path.split('/starlet-ballet/')[1];
@@ -38,18 +46,24 @@ try {
       const child = spawn(browser, ['--headless', '--no-first-run', '--no-default-browser-check',
         '--user-data-dir=' + dir, '--enable-unsafe-swiftshader', '--disable-background-networking',
         ...(size.endsWith('fallback') ? ['--disable-webgl'] : []),
-        '--virtual-time-budget=3000', '--dump-dom',
+        '--disable-dev-shm-usage', '--disable-renderer-backgrounding',
         'http://127.0.0.1:' + server.address().port + '/?' + size],
         {windowsHide:true, timeout:45000});
-      let out = '';
-      child.stdout.on('data', chunk => out += chunk);
-      child.stderr.resume();
-      await new Promise((resolve,reject) => {
-        child.on('error', reject);
-        child.on('close', code => code === 0 ? resolve() : reject(Error('Browser exit ' + code)));
-      });
-      console.log(size, out.slice(0,220));
-      assert(out.includes('data-result="passed"'));
+      let diagnostics = '';
+      child.stderr.on('data', chunk => diagnostics = (diagnostics + chunk).slice(-1800));
+      const closed = new Promise(resolve => child.once('close', resolve));
+      try {
+        const result = await new Promise((resolve,reject) => {
+          report = resolve;
+          child.on('error', reject);
+          closed.then(code => reject(Error('Browser exit ' + code + ' ' + diagnostics)));
+        });
+        console.log(size, result);
+        assert.equal(result, 'passed');
+      } finally {
+        child.kill();
+        await closed;
+      }
     } finally {
       await rm(dir, {recursive:true,force:true,maxRetries:5});
     }
